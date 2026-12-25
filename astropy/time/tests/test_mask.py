@@ -349,6 +349,26 @@ def test_serialize_fits_masked(tmp_path):
     assert np.all(t2["col0"].value == t["col0"].value)
 
 
+def test_masked_quantity_preserves_unit():
+    """Regression test for gh-21156."""
+    exposure = Masked([90.0, 60.0] * u.s, mask=[False, True])
+    td = TimeDelta(exposure)
+    assert td.masked
+    assert np.all(td.mask == [False, True])
+    assert np.isclose(td[0].to_value(u.s), 90.0)
+
+    start = Time("2024-01-01T00:00:00")
+    t_shifted = start + exposure
+    assert t_shifted.masked
+    assert t_shifted[0].isot == "2024-01-01T00:01:30.000"
+
+    t_jd = Time(
+        Masked([59047452.0, 59047452.0] * u.hour, mask=[False, True]), format="jd"
+    )
+    assert t_jd.masked
+    assert t_jd.unmasked[0].isot.startswith("2024-")
+
+
 @pytest.mark.skipif(not HAS_H5PY, reason="Needs h5py")
 def test_serialize_hdf5_masked(tmp_path):
     tm = Time([1, 2, 3], format="cxcsec")
