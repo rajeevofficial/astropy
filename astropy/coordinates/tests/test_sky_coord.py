@@ -1149,6 +1149,23 @@ def test_directional_offset_by():
     assert 11.9 < sc2.ra.degree < 12.0
     assert 59.9 < sc2.dec.degree < 60.0
 
+    # Regression test for gh-21063: 270 deg offset from a pole should land on the
+    # same meridian as a 90 deg offset in the opposite direction.
+    for pole_dec in (90 * u.deg, -90 * u.deg):
+        pole = SkyCoord(37 * u.deg, pole_dec)
+        sc_270 = pole.directional_offset_by(45 * u.deg, 270 * u.deg)
+        sc_90 = pole.directional_offset_by(225 * u.deg, 90 * u.deg)
+        assert allclose(
+            [sc_270.ra.degree, sc_270.dec.degree],
+            [sc_90.ra.degree, sc_90.dec.degree],
+        )
+
+    poles = SkyCoord([37, 37] * u.deg, [90, -90] * u.deg)
+    sc_270_arr = poles.directional_offset_by(45 * u.deg, 270 * u.deg)
+    sc_90_arr = poles.directional_offset_by(225 * u.deg, 90 * u.deg)
+    assert allclose(sc_270_arr.ra.degree, sc_90_arr.ra.degree)
+    assert allclose(sc_270_arr.dec.degree, sc_90_arr.dec.degree)
+
 
 def test_table_to_coord():
     """
